@@ -29,13 +29,23 @@
 
 /* @file
  * Implementation of a gshare branch predictor
+ * (S. McFarling, "Combining Branch Predictors", DEC WRL TN-36, 1993).
+ *
+ * ECE 401 (2026): ported from the old BPredUnit-subclass form, which the
+ * BPredUnit of gem5 26.0 never calls, to the ConditionalPredictor
+ * interface, and added global_history_bits so the history length can be
+ * shorter than the index (the paper tunes it per budget).
  */
 
 #ifndef __CPU_PRED_GSHARE_PRED_HH__
 #define __CPU_PRED_GSHARE_PRED_HH__
 
+#include <cstdint>
+#include <vector>
+
 #include "base/sat_counter.hh"
-#include "cpu/pred/bpred_unit.hh"
+#include "cpu/pred/branch_type.hh"
+#include "cpu/pred/conditional.hh"
 #include "params/GshareBP.hh"
 
 namespace gem5
@@ -45,47 +55,60 @@ namespace branch_prediction
 {
 
 /**
- * Implements a gshare branch predictor. The gshare predictor takes hash
- * of global history and the program counter to access the n-bit counter
- * to predict the branch (taken or not).This was a precursor to the bi-mode
- * branch predictor model, which handles destructive aliasing by seperating
- * taken and not taken counters.
+ * Gshare: a table of saturating counters indexed by the branch address
+ * XORed with the global history. The global history is updated
+ * speculatively and repaired on squashes.
  */
-
-class GshareBP : public BPredUnit
+class GshareBP : public ConditionalPredictor
 {
   public:
     GshareBP(const GshareBPParams &params);
-    bool lookup(ThreadID tid, Addr pc, void *&bp_history);
+
+    Prediction lookup(ThreadID tid, Addr pc, void *&bp_history) override;
+
     void updateHistories(ThreadID tid, Addr pc, bool uncond, bool taken,
                          Addr target, const StaticInstPtr &inst,
-                         void *&bp_history);
-    void squash(ThreadID tid, void *&bp_history);
+                         void *&bp_history) override;
+
+    void squash(ThreadID tid, void *&bp_history) override;
+
     void update(ThreadID tid, Addr pc, bool taken, void *&bp_history,
-                bool squashed, const StaticInstPtr &inst, Addr target);
+                bool squashed, const StaticInstPtr &inst,
+                Addr target) override;
+
+    void branchPlaceholder(ThreadID tid, Addr pc, bool uncond,
+                           void *&bp_history) override;
 
   private:
-    void updateGlobalHistReg(ThreadID tid, bool taken);
-    void uncondBranch(ThreadID tid, Addr pc, void *&bp_history);
-
     struct BPHistory
     {
-        unsigned globalHistoryReg;
+        /** Global history before this branch. */
+        uint64_t globalHistoryReg;
+        /** Counter index used for the prediction. */
+        unsigned index;
+        bool uncond;
         bool finalPred;
     };
 
-    std::vector<unsigned> globalHistoryReg;
-    unsigned globalHistoryBits;
-    unsigned historyRegisterMask;
+    BPHistory *makeHistory(ThreadID tid, Addr pc, bool uncond);
+    void updateGlobalHistReg(ThreadID tid, bool taken);
 
+    /** Speculative global history, one register per thread. */
+    std::vector<uint64_t> globalHistoryReg;
+    /** Number of history bits XORed into the index. */
+    unsigned globalHistoryBits;
+    uint64_t historyRegisterMask;
     unsigned globalPredictorSize;
     unsigned globalCtrBits;
+    /** Mask for indexing into the counter table. */
     unsigned globalHistoryMask;
-
     std::vector<SatCounter8> globalCtrs;
+    /** Counter value above which a branch is predicted taken. */
     unsigned takenThreshold;
 };
 
 } // namespace branch_prediction
+
 } // namespace gem5
+
 #endif // __CPU_PRED_GSHARE_PRED_HH__

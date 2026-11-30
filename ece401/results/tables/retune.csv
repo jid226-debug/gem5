@@ -1,0 +1,8 @@
+Budget (KB),gshare Table 1 h,gshare Table 1 %,gshare best h,gshare best %,Perceptron Table 1 h,Perceptron Table 1 %,Perceptron best h,Perceptron best %,Bi-mode %,Perceptron reduction vs gshare (Table 1),Perceptron reduction vs gshare (both re-tuned),Perceptron (re-tuned) reduction vs bi-mode
+1,6,17.11,12,14.00,12,12.61,34,12.25,14.10,26.3%,12.5%,13.1%
+2,8,15.40,12,14.00,22,12.31,40,12.17,13.71,20.1%,13.1%,11.2%
+4,8,15.40,14,13.56,28,12.25,40,12.16,13.58,20.5%,10.3%,10.4%
+8,11,14.26,14,13.56,34,12.20,40,12.13,13.44,14.4%,10.5%,9.7%
+16,14,13.56,16,13.11,36,12.13,36,12.13,13.23,10.6%,7.5%,8.3%
+32,15,13.27,16,13.11,59,12.14,40,12.13,13.04,8.5%,7.5%,7.0%
+64,15,13.27,18,12.84,59,12.14,40,12.13,12.94,8.5%,5.5%,6.2%

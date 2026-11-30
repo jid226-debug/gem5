@@ -1,3 +1,5 @@
+# local build/run outputs
 hello
 m5out/
 test_run.txt
+results/raw/

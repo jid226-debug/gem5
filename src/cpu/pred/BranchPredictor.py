@@ -1221,13 +1221,49 @@ class MultiperspectivePerceptronTAGE8KB(MultiperspectivePerceptronTAGE):
     statistical_corrector = MPP_StatisticalCorrector_8KB()
 
 
-class GshareBP(BranchPredictor):
+# ECE 401: GshareBP used to derive from BranchPredictor (the whole BPU),
+# whose C++ class no longer calls a subclass's lookup/update, so it never
+# predicted anything. It is now a ConditionalPredictor like BiModeBP.
+class GshareBP(ConditionalPredictor):
     type = "GshareBP"
     cxx_class = "gem5::branch_prediction::GshareBP"
     cxx_header = "cpu/pred/gshare.hh"
 
     global_predictor_size = Param.Unsigned(512, "Size of global predictor")
     global_counter_bits = Param.Unsigned(2, "Bits per counter")
+    global_history_bits = Param.Unsigned(
+        0,
+        "Global history bits XORed into the index "
+        "(0: log2(global_predictor_size))",
+    )
+
+
+# ECE 401: perceptron predictor of D. A. Jimenez and C. Lin, "Dynamic
+# Branch Prediction with Perceptrons", HPCA 2001.
+class PerceptronBP(ConditionalPredictor):
+    type = "PerceptronBP"
+    cxx_class = "gem5::branch_prediction::PerceptronBP"
+    cxx_header = "cpu/pred/perceptron.hh"
+
+    globalHistoryLength = Param.Unsigned(
+        28, "Global history length h in bits (1-64)"
+    )
+    budgetBytes = Param.Unsigned(
+        4096,
+        "Weight storage budget in bytes; sizes the table when "
+        "numPerceptrons is 0",
+    )
+    numPerceptrons = Param.Unsigned(
+        0, "Number of perceptrons N (0: as many as fit in budgetBytes)"
+    )
+    threshold = Param.Int(
+        -1, "Training threshold theta (-1: floor(1.93*h + 14), paper 5.1)"
+    )
+    weightBits = Param.Unsigned(
+        0,
+        "Bits per weight including sign (0: enough to hold +/-theta, "
+        "i.e. 7-9 bits for h = 12-62 as reported in the paper)",
+    )
 
 
 # 64KB ITTAGE indirect branch predictor as described in

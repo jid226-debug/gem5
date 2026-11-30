@@ -1,3 +1,5 @@
+> **ECE 401 (Lehigh, Fall 2026) project fork:** perceptron branch prediction (Jiménez & Lin, HPCA 2001) in gem5 26.0 for RISC-V. See [`ece401/README.md`](ece401/README.md) for installation, exact commands and results.
+
 # The gem5 Simulator
 
 This is the repository for the gem5 simulator. It contains the full source code
